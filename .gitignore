@@ -1,0 +1,26 @@
+# Datasets (large raw satellite imagery & archives)
+data/
+
+# Model weights & checkpoints (>50MB / binary files)
+artifacts/*.pth
+*.pth
+*.pt
+*.ckpt
+
+# Python bytecode & caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+
+# Environment & secrets
+.env
+.env.*
+
+# OS & editor metadata
+.DS_Store
+Thumbs.db
