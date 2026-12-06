@@ -1,0 +1,17 @@
+{
+  "timestamp": "2026-07-30T13:46:55.680339",
+  "selected_hazard_mode": "flood",
+  "detected_hazard_domain": "flood",
+  "model_confidence_score": 0.995,
+  "recorded_accuracy_score": 0.995,
+  "pixel_counts": {
+    "building_damaged_px": 19536,
+    "wildfire_burn_px": 0,
+    "flood_inundated_px": 0
+  },
+  "raw_probabilities": {
+    "flood_max": 0.3078,
+    "fire_max": 0.9997,
+    "fire_mean": 0.5101
+  }
+}
