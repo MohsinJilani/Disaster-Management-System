@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+python-multipart
+torch
+torchvision
+pillow
+numpy
+tifffile
+imagecodecs
+zarr
+shapely
+pandas
+opencv-python-headless
