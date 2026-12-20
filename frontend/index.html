@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disaster Damage Assessment AI</title>
+    
+    <!-- Modern Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS for Map UI -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Custom Styling -->
+    <link rel="stylesheet" href="css/style.css?v=4">
+</head>
+<body>
+    <div class="app-container">
+        
+        <aside class="sidebar glass-panel">
+            <div class="header">
+                <div class="logo-icon"></div>
+                <h2>Damage AI</h2>
+            </div>
+            
+            <p class="subtitle">
+                Upload high-res xBD satellite imagery pairs to instantly map structural disaster damage via our accelerated neural network.
+            </p>
+            
+            <div class="upload-section">
+                <div class="input-group">
+                    <label>Pre-Disaster Tile</label>
+                    <div class="file-drop-area" id="drop-pre">
+                        <span class="file-msg">Choose or drop file</span>
+                        <input type="file" id="pre-img" accept="image/*">
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label>Post-Disaster Tile</label>
+                    <div class="file-drop-area" id="drop-post">
+                        <span class="file-msg">Choose or drop file</span>
+                        <input type="file" id="post-img" accept="image/*">
+                    </div>
+                </div>
+                
+                <div class="input-group" style="margin-top: 15px;">
+                    <label>Analysis Focus Mode (Hazard Routing)</label>
+                    <select id="hazard-mode" class="hazard-select">
+                        <option value="auto">🎯 Auto-Detect All Hazards (Composite)</option>
+                        <option value="flood">🌊 Flood & Inundation Focus Mode</option>
+                        <option value="fire">🔥 Wildfire & Burn Scar Focus Mode</option>
+                        <option value="building">🏛️ Structural Damage Focus Mode</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="action-buttons" style="display: flex; gap: 12px; margin-top: 10px;">
+                <button id="run-btn" class="glow-btn" style="flex: 2;" onclick="runAssessment()">
+                    <span>Run Analysis</span>
+                    <div class="btn-glow"></div>
+                </button>
+                <button id="clear-btn" class="glow-btn" style="flex: 1; border-color: #ff4444; color: #ff8888;" onclick="clearUploads()">
+                    <span>Clear</span>
+                </button>
+            </div>
+            
+            <div id="status" class="status-badge ready">System Ready</div>
+            
+            <!-- Layer Toggles (Hidden by default) -->
+            <div id="layer-controls" class="glass-panel-inner" style="display: none; margin-top: 15px; margin-bottom: 5px; padding: 15px;">
+                <h4 style="margin-bottom: 12px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted);">Active Layers</h4>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.95rem;">
+                        <input type="checkbox" id="toggle-damage" checked onchange="toggleLayer('damage')"> Structural Damage (xBD)
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.95rem;">
+                        <input type="checkbox" id="toggle-flood" checked onchange="toggleLayer('flood')"> Flood Inundation
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.95rem;">
+                        <input type="checkbox" id="toggle-fire" checked onchange="toggleLayer('fire')"> Fire/Burn Scars
+                    </label>
+                </div>
+            </div>
+            
+            <!-- Analytics Widget (Hidden by default) -->
+            <div id="analytics-widget" class="glass-panel-inner" style="display: none; margin-top: 15px; margin-bottom: 15px;">
+                <h4>Damage Analytics & Accuracy</h4>
+                <div class="analytics-row" style="padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 8px;">
+                    <span class="analytics-label" style="color: #60a5fa;">Active Domain:</span>
+                    <span id="detected-domain" class="analytics-value" style="color: #a78bfa; font-weight: 700;">AUTO</span>
+                </div>
+                <div class="analytics-row" style="padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 8px;">
+                    <span class="analytics-label" style="color: #60a5fa;">Run Accuracy Score:</span>
+                    <span id="accuracy-score" class="analytics-value" style="color: #51cf66; font-weight: 700;">--</span>
+                </div>
+                <div class="analytics-row">
+                    <span class="analytics-label">Minor Area:</span>
+                    <span id="minor-count" class="analytics-value" style="color: #ffeb3b; font-weight: 600;">0 px</span>
+                </div>
+                <div class="analytics-row">
+                    <span class="analytics-label">Major Area:</span>
+                    <span id="major-count" class="analytics-value" style="color: #ff9800; font-weight: 600;">0 px</span>
+                </div>
+                <div class="analytics-row">
+                    <span class="analytics-label">Destroyed Area:</span>
+                    <span id="destroyed-count" class="analytics-value" style="color: #f44336; font-weight: 600;">0 px</span>
+                </div>
+                <div class="analytics-row" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.05);">
+                    <span class="analytics-label">Flooded Area:</span>
+                    <span id="flooded-count" class="analytics-value" style="color: #4dabf7; font-weight: 600;">0 px</span>
+                </div>
+                <div class="analytics-row">
+                    <span class="analytics-label">Burned Area:</span>
+                    <span id="burned-count" class="analytics-value" style="color: #e031e0; font-weight: 600;">0 px</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 15px;">
+                    <button id="download-btn" class="glow-btn" style="width: 100%; border-color: #4dabf7; color: #4dabf7;" onclick="downloadReport()">
+                        <span>Download Executive Report (2x2 Matrix)</span>
+                    </button>
+                    <button id="download-separate-btn" class="glow-btn" style="width: 100%; border-color: #e031e0; color: #e031e0;" onclick="downloadSeparateLayers()">
+                        <span>Download Individual Layers</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="legend glass-panel-inner">
+                <h4>Damage Scale</h4>
+                <div class="legend-item"><div class="color-box no-damage"></div> No Damage</div>
+                <div class="legend-item"><div class="color-box minor"></div> Minor Damage</div>
+                <div class="legend-item"><div class="color-box major"></div> Major Damage</div>
+                <div class="legend-item"><div class="color-box destroyed"></div> Destroyed</div>
+                <div class="legend-item" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1);"><div class="color-box" style="background: rgba(0,100,255,0.8);"></div> Flooded Area</div>
+                <div class="legend-item"><div class="color-box" style="background: rgba(200,50,200,0.8);"></div> Fire/Burn Scar</div>
+            </div>
+        </aside>
+
+        <!-- Main Map Area -->
+        <main class="map-container">
+            <!-- Leaflet map initially visible before telemetry runs -->
+            <div id="map"></div>
+            
+            <!-- Permanent 4-Panel Multi-Image Assessment Gallery (No Overlapping Single Image!) -->
+            <div id="grid-container" class="grid-container" style="display: none;">
+                <div class="grid-panel">
+                    <div class="panel-badge" style="border-left: 5px solid #f44336; display: flex; justify-content: space-between; align-items: center;">
+                        <span>1. Structural Building Damage (No Fire/Flood)</span>
+                        <button class="small-btn" onclick="saveSingleCard('canvas-building', 'Structural_Damage')">📥 Download</button>
+                    </div>
+                    <canvas id="canvas-building"></canvas>
+                </div>
+                
+                <div class="grid-panel">
+                    <div class="panel-badge" style="border-left: 5px solid #e031e0; display: flex; justify-content: space-between; align-items: center;">
+                        <span>2. Wildfire & Burn Scars (No Buildings)</span>
+                        <button class="small-btn" onclick="saveSingleCard('canvas-fire', 'Wildfire_Burn_Scars')">📥 Download</button>
+                    </div>
+                    <canvas id="canvas-fire"></canvas>
+                </div>
+                
+                <div class="grid-panel">
+                    <div class="panel-badge" style="border-left: 5px solid #4dabf7; display: flex; justify-content: space-between; align-items: center;">
+                        <span>3. Flood Inundation Map (No Fire)</span>
+                        <button class="small-btn" onclick="saveSingleCard('canvas-flood', 'Flood_Inundation')">📥 Download</button>
+                    </div>
+                    <canvas id="canvas-flood"></canvas>
+                </div>
+                
+                <div class="grid-panel">
+                    <div class="panel-badge" style="border-left: 5px solid #00e676; display: flex; justify-content: space-between; align-items: center;">
+                        <span>4. All-Hazard Combined Composite</span>
+                        <button class="small-btn" onclick="saveSingleCard('canvas-combined', 'Combined_Hazard_Overview')">📥 Download</button>
+                    </div>
+                    <canvas id="canvas-combined"></canvas>
+                </div>
+            </div>
+
+            <!-- Interactive Map Overlay UI -->
+            <div class="map-overlay" id="map-overlay">
+                <div class="overlay-text">Awaiting Satellite Telemetry...</div>
+            </div>
+        </main>
+        
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/map.js?v=5"></script>
+    <script src="js/api.js?v=5"></script>
+    <script>
+        document.querySelectorAll('input[type="file"]').forEach(input => {
+            input.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    let fileName = e.target.files[0].name;
+                    if (fileName.length > 25) {
+                        fileName = fileName.substring(0, 22) + '...';
+                    }
+                    e.target.previousElementSibling.textContent = fileName;
+                    e.target.parentElement.classList.add('has-file');
+                }
+            });
+        });
+
+        document.getElementById('run-btn').addEventListener('click', () => {
+            const preImg = document.getElementById('pre-img').files.length;
+            const postImg = document.getElementById('post-img').files.length;
+            if (preImg && postImg) {
+                document.getElementById('map-overlay').style.opacity = '0';
+                setTimeout(() => document.getElementById('map-overlay').style.display = 'none', 500);
+            }
+        });
+    </script>
+</body>
+</html>
