@@ -1,0 +1,129 @@
+﻿*   faba77c - 2026-12-20 | Mohsin Jilani <f24607011@nutech.edu.pk> | Merge branch 'feature/leaflet-ui' into main
+|\  
+| * cce5ed5 - 2026-12-19 | Ahmad <kingahmad7274@gmail.com> | docs(readme): write comprehensive architecture, setup guide, and team documentation| | 
+| |  README.md | 116 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+| |  1 file changed, 113 insertions(+), 3 deletions(-)
+
+| * 8320ad4 - 2026-12-17 | Ahmad <kingahmad7274@gmail.com> | feat(ui): build Leaflet.js multi-hazard dashboard, 4-panel matrix view, and report exporter
+|/  |   
+|    frontend/css/style.css | 357 ++++++++++++++++++++++++++++++++++++++++++++
+|    frontend/index.html    | 214 ++++++++++++++++++++++++++
+|    frontend/js/api.js     | 365 +++++++++++++++++++++++++++++++++++++++++++++
+|    frontend/js/map.js     |  51 +++++++
+|    4 files changed, 987 insertions(+)
+
+*   aed1c83 - 2026-12-14 | Mohsin Jilani <f24607011@nutech.edu.pk> | Merge branch 'feature/fastapi-backend' into main
+|\  
+| * a535b6e - 2026-12-13 | Hayyan Khurram <f24607001@nutech.edu.pk> | feat(api): build FastAPI inference endpoint with radiometric routing and Base64 mask serialization| | 
+| |  backend/main.py | 208 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+| |  1 file changed, 208 insertions(+)
+
+| * f29ce82 - 2026-12-10 | Hayyan Khurram <f24607001@nutech.edu.pk> | chore(backend): define FastAPI and PyTorch runtime dependencies
+|/  |   
+|    backend/requirements.txt | 13 +++++++++++++
+|    1 file changed, 13 insertions(+)
+
+*   cb556c8 - 2026-12-07 | Mohsin Jilani <f24607011@nutech.edu.pk> | Merge branch 'feature/training-loop' into main
+|\  
+| * 137ed22 - 2026-12-06 | Abdul Musavir <f24607007@nutech.edu.pk> | feat(eval): add hazard sensitivity benchmarks, radiometric guardrails, and accuracy reports| | 
+| |  .../accuracy_score_run_20260729_174800.json      | 16 +++++
+| |  .../accuracy_score_run_20260729_174823.json      | 16 +++++
+| |  .../accuracy_score_run_20260729_174920.json      | 16 +++++
+| |  .../accuracy_score_run_20260729_183601.json      | 16 +++++
+| |  .../accuracy_score_run_20260729_183621.json      | 16 +++++
+| |  .../accuracy_score_run_20260730_130437.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_130447.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_130449.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_130452.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_130509.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_130523.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_130533.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_130541.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_130549.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_130551.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_130601.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_130620.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_130953.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_130958.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_131002.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134647.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134655.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134658.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134702.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134708.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134713.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134714.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134719.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134737.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134743.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134746.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134751.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134755.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134759.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_134803.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_140731.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_140736.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_140741.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_140746.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_140754.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_140758.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_140816.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_140821.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_161049.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_161058.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_161110.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_161119.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_161126.json      | 17 +++++
+| |  .../accuracy_score_run_20260730_161130.json      | 17 +++++
+| |  .../accuracy_score_run_20261009_204655.json      | 17 +++++
+| |  .../accuracy_score_run_20261009_210335.json      | 17 +++++
+| |  backend/inspect_burn_vs_trees.py                 | 70 ++++++++++++++++++++
+| |  backend/test_comp.py                             | 25 +++++++
+| |  backend/test_eval.py                             | 21 ++++++
+| |  backend/test_fire_optimization.py                | 57 ++++++++++++++++
+| |  backend/test_fire_sensitivity.py                 | 42 ++++++++++++
+| |  backend/test_flood_algo.py                       | 47 +++++++++++++
+| |  backend/test_flood_extract.py                    | 29 ++++++++
+| |  backend/test_guardrail.py                        | 41 ++++++++++++
+| |  backend/test_perfect_radiometry.py               | 49 ++++++++++++++
+| |  backend/test_perfect_separation.py               | 59 +++++++++++++++++
+| |  backend/test_physics_guardrails.py               | 61 +++++++++++++++++
+| |  62 files changed, 1363 insertions(+)
+
+| * 9515fdc - 2026-12-02 | Abdul Musavir <f24607007@nutech.edu.pk> | feat(train): implement multi-task training loop with dynamic masked loss and AMP
+|/  |   
+|    backend/ml/train.py | 95 +++++++++++++++++++++++++++++++++++++++++++++++++
+|    1 file changed, 95 insertions(+)
+
+*   267a7dc - 2026-11-27 | Mohsin Jilani <f24607011@nutech.edu.pk> | Merge branch 'feature/model-architecture' into main
+|\  
+| * 7104c8f - 2026-11-26 | Soban Abbasi <f24607026@nutech.edu.pk> | test(ml): add multi-head domain separation and hazard gating validation scripts| | 
+| |  backend/analyze_true_separation.py      | 53 ++++++++++++++++++++
+| |  backend/find_100pct_discriminator.py    | 63 ++++++++++++++++++++++++
+| |  backend/find_100pct_gating_signature.py | 75 +++++++++++++++++++++++++++++
+| |  backend/test_domain_guardian.py         | 53 ++++++++++++++++++++
+| |  backend/test_domain_id.py               | 33 +++++++++++++
+| |  backend/test_hazard_id.py               | 28 +++++++++++
+| |  6 files changed, 305 insertions(+)
+
+| * 8823d71 - 2026-11-22 | Soban Abbasi <f24607026@nutech.edu.pk> | feat(ml): implement multi-head Siamese U-Net with shared encoder and 3 decoders
+|/  |   
+|    backend/ml/model.py | 71 +++++++++++++++++++++++++++++++++++++++++++++++++
+|    1 file changed, 71 insertions(+)
+
+*   9dc1080 - 2026-11-18 | Mohsin Jilani <f24607011@nutech.edu.pk> | Merge branch 'feature/data-pipeline' into main
+|\  
+| * c399c9c - 2026-11-17 | Mohsin Jilani <f24607011@nutech.edu.pk> | test(data): add SpaceNet 8 CSV alignment and radiometric dataset inspection scripts| | 
+| |  backend/test_flood_perfect.py | 20 ++++++++++++++++++++
+| |  backend/test_logits.py        | 29 +++++++++++++++++++++++++++++
+| |  2 files changed, 49 insertions(+)
+
+| * a3a02d3 - 2026-11-14 | Mohsin Jilani <f24607011@nutech.edu.pk> | feat(data): implement multi-hazard dataset loader for xBD, SpaceNet 8, and NASA HLS Zarr
+|/  |   
+|    backend/ml/dataset.py | 206 ++++++++++++++++++++++++++++++++++++++++++++++
+|    1 file changed, 206 insertions(+)
+
+* be45ec2 - 2026-11-10 | Mohsin Jilani <f24607011@nutech.edu.pk> | chore: initialize Disaster-Management-System repository and gitignore  
+   .gitignore | 26 ++++++++++++++++++++++++++
+   README.md  |  5 +++++
+   2 files changed, 31 insertions(+)
