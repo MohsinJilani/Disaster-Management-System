@@ -16,6 +16,7 @@ from typing import Any, Optional
 
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 import numpy as np
 from PIL import Image
 import torch
@@ -313,3 +314,9 @@ async def predict_damage(
             "accuracy_score": f"{estimated_accuracy * 100:.1f}%"
         }
     }
+
+
+# Serve the Leaflet.js frontend directly at http://127.0.0.1:8000/ (mounted last so /api/* and /docs take precedence)
+FRONTEND_DIR = PROJECT_ROOT / "frontend"
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

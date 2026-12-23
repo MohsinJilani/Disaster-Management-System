@@ -122,22 +122,22 @@ Because the trained checkpoint exceeds GitHub's 50 MB repository file recommenda
    ```
 *(If `artifacts/multi_task_weights.pth` is absent on a fresh clone, `backend/main.py` logs an actionable warning with the download link and starts gracefully with uninitialized weights rather than crashing.)*
 
-### 4. Launch the FastAPI Inference Backend
-Run from the repository root (or from `backend/`):
+### 4. Launch the Application (Single Terminal Command)
+`backend/main.py` serves both the FastAPI inference API and the `frontend/` dashboard directly. Run from the repository root:
 ```bash
-uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
 ```
-- API endpoint: `http://localhost:8000/api/predict`
-- Interactive Swagger UI: `http://localhost:8000/docs`
+Then Ctrl+Click **`http://127.0.0.1:8000`** directly in your terminal to open the web dashboard:
+- **Frontend Dashboard:** `http://127.0.0.1:8000`
+- **Inference Endpoint:** `http://127.0.0.1:8000/api/predict`
+- **Interactive Swagger UI:** `http://127.0.0.1:8000/docs`
 
-### 5. Launch the Frontend Dashboard
-In a second terminal, serve `frontend/` locally (or open `frontend/index.html` in a browser):
+*(Optional — Separate Static Server)*: If you prefer running the frontend on a separate port, pass `--bind 127.0.0.1` so Windows terminals print a clickable `http://127.0.0.1:5500/` URL instead of `http://[::]:5500/`:
 ```bash
-python -m http.server 5500 --directory frontend
+python -m http.server 5500 --bind 127.0.0.1 --directory frontend
 ```
-Open `http://localhost:5500` in your browser.
 
-### 6. Quick-Test Instructions (Instant Grading with `samples/`)
+### 5. Quick-Test Instructions (Instant Grading with `samples/`)
 No 100 GB dataset download is needed to test the system. Use the bundled Hurricane Florence satellite pair in `samples/` (`111 KB` total):
 1. **Bi-Temporal Mode Test:**
    - Upload `samples/sample_pre.jpg` into **Pre-Disaster Tile (Optional)**.
@@ -148,7 +148,7 @@ No 100 GB dataset download is needed to test the system. Use the bundled Hurrica
    - Click **Clear**, then upload **only** `samples/sample_post.jpg` into **Post-Disaster Tile (Required)** (leave Pre-Disaster empty).
    - Click **Analyze Region** and verify the sidebar switches to `Inference Mode: Post-Only Fallback` with `Pre-Disaster: Not Provided (Post-Only Fallback)`.
 
-### 7. Optional: Deterministic Training & Evaluation (Requires Full Datasets)
+### 6. Optional: Deterministic Training & Evaluation (Requires Full Datasets)
 If raw datasets are placed under `data/xbd/raw`, `data/flood/raw`, and `data/fire/raw`, both scripts use `pathlib` and `set_seed(42)` and can be invoked from any directory:
 ```bash
 # Run deterministic multi-task training

@@ -1,10 +1,19 @@
-﻿* ab36df0 - 2026-12-23 | Hayyan Khurram <f24607001@nutech.edu.pk> | fix(api): align post-only fallback tensor stacking with single-timestamp training| 
-|  CHANGELOG.md        | 2 +-
-|  CONTRIBUTIONS.md    | 2 +-
-|  README.md           | 2 +-
-|  backend/main.py     | 4 ++--
-|  backend/ml/model.py | 2 +-
-|  5 files changed, 6 insertions(+), 6 deletions(-)
+﻿* fc917db - 2026-12-23 | Hayyan Khurram <f24607001@nutech.edu.pk> | feat(backend): mount frontend dashboard directly on FastAPI for single-command launch| 
+|  CHANGELOG.md        |  6 +++++-
+|  README.md           | 22 +++++++++++-----------
+|  backend/main.py     |  7 +++++++
+|  frontend/index.html |  4 ++--
+|  frontend/js/api.js  |  5 ++++-
+|  5 files changed, 29 insertions(+), 15 deletions(-)
+
+* c1b389b - 2026-12-23 | Hayyan Khurram <f24607001@nutech.edu.pk> | fix(api): align post-only fallback tensor stacking with single-timestamp training| 
+|  CHANGELOG.md        |  2 +-
+|  CONTRIBUTIONS.md    |  2 +-
+|  README.md           |  2 +-
+|  backend/main.py     |  4 ++--
+|  backend/ml/model.py |  2 +-
+|  git_changelog.txt   | 20 +++++++++++++++++++-
+|  6 files changed, 25 insertions(+), 7 deletions(-)
 
 * 9553829 - 2026-12-23 | Soban Abbasi <f24607026@nutech.edu.pk> | docs(code): add technical docstrings, inline comments, and reproducible setup guide| 
 |  CHANGELOG.md        |  20 ++++++++

@@ -12,7 +12,11 @@ All notable module milestones and multi-author commits for the **Disaster Manage
   - Updated [README.md](README.md) with step-by-step reproducible setup, GitHub Releases checkpoint download instructions, and instant-grading tests using `samples/sample_pre.jpg` and `samples/sample_post.jpg`.
   - Updated [CONTRIBUTIONS.md](CONTRIBUTIONS.md), [CHANGELOG.md](CHANGELOG.md), and [git_changelog.txt](git_changelog.txt).
 
-### Dependency Audit & Graceful Missing-Weights Guidance — Hayyan Khurram (`main`)
+### Dependency Audit, Static UI Serving & Graceful Missing-Weights Guidance — Hayyan Khurram (`main`)
+- **2026-12-23** — `feat(backend): mount frontend dashboard directly on FastAPI for single-command launch`
+  - Mounted `frontend/` via FastAPI `StaticFiles` at `/` (after `/api/predict` and `/docs`) so `http://127.0.0.1:8000` serves both the UI and backend from a single terminal, and updated `README.md` with `--host 127.0.0.1` / `--bind 127.0.0.1` clickable URLs.
+- **2026-12-23** (`c1b389b`) — `fix(api): align post-only fallback tensor stacking with single-timestamp training`
+  - Matched `post_only_fallback` pre-channel stacking (`tensor_post.clone()`) to single-timestamp training in `dataset.py`.
 - **2026-12-23** (`36b4a37`) — `fix(backend): audit requirements.txt and add graceful weights-missing guidance`
   - Audited all third-party imports across `backend/` and pinned minimum compatible package versions in `backend/requirements.txt` (including `httpx` for `TestClient` smoke tests).
   - Refactored `backend/main.py` paths to `pathlib.Path(__file__).resolve()` and added `load_checkpoint_safely()` so missing `artifacts/multi_task_weights.pth` logs actionable GitHub Releases download instructions instead of crashing.

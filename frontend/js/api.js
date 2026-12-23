@@ -120,7 +120,10 @@ async function runAssessment() {
     }
 
     try {
-        const response = await fetch("http://localhost:8000/api/predict", {
+        const apiBase = (window.location.protocol.startsWith("http") && window.location.port === "8000")
+            ? ""
+            : "http://127.0.0.1:8000";
+        const response = await fetch(`${apiBase}/api/predict`, {
             method: "POST",
             body: formData
         });
