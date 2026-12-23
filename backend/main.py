@@ -1,3 +1,4 @@
+from typing import Optional
 from fastapi import FastAPI, File, UploadFile, Form
 from fastapi.middleware.cors import CORSMiddleware
 import torch
@@ -32,31 +33,49 @@ else:
 
 model.eval()
 
+BILINEAR_RESAMPLE = getattr(Image, "Resampling", Image).BILINEAR
+NEAREST_RESAMPLE = getattr(Image, "Resampling", Image).NEAREST
+
 transform = transforms.Compose([
-    transforms.Resize((256, 256)),
+    transforms.Resize((256, 256), interpolation=transforms.InterpolationMode.BILINEAR),
     transforms.ToTensor(),
     transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
 ])
 
-def tensor_to_base64(color_map_rgba, original_size):
-    """Converts a numpy RGBA array into a base64 PNG string."""
-    img = Image.fromarray(color_map_rgba, mode="RGBA").resize(original_size, Image.NEAREST)
+def tensor_to_base64(color_map_rgba, target_size):
+    """Projects a numpy RGBA mask onto target_size with nearest-neighbor interpolation as a Base64 PNG."""
+    img = Image.fromarray(color_map_rgba, mode="RGBA").resize(target_size, NEAREST_RESAMPLE)
     buffer = io.BytesIO()
     img.save(buffer, format="PNG")
     return base64.b64encode(buffer.getvalue()).decode('utf-8')
 
 @app.post("/api/predict")
 async def predict_damage(
-    pre_image: UploadFile = File(...),
+    pre_image: Optional[UploadFile] = File(None),
     post_image: UploadFile = File(...),
     hazard_mode: str = Form("auto")
 ):
-    img_pre = Image.open(io.BytesIO(await pre_image.read())).convert("RGB")
-    img_post = Image.open(io.BytesIO(await post_image.read())).convert("RGB")
-    original_size = img_pre.size
-    
-    tensor_pre = transform(img_pre)
+    post_bytes = await post_image.read()
+    img_post = Image.open(io.BytesIO(post_bytes)).convert("RGB")
+    post_size = img_post.size  # (width, height)
+
+    img_pre = None
+    if pre_image is not None:
+        pre_bytes = await pre_image.read()
+        if pre_bytes:
+            img_pre = Image.open(io.BytesIO(pre_bytes)).convert("RGB")
+
+    pre_size = img_pre.size if img_pre is not None else None
+    aligned_output_size = post_size
+    inference_mode = "bi_temporal" if img_pre is not None else "post_only_fallback"
+
     tensor_post = transform(img_post)
+    if img_pre is not None:
+        tensor_pre = transform(img_pre)
+    else:
+        # Post-only fallback: zero-filled pre-disaster tensor matching 6-channel Siamese encoder
+        tensor_pre = torch.zeros_like(tensor_post)
+
     combined = torch.cat((tensor_pre, tensor_post), dim=0).unsqueeze(0).to(device)
     
     with torch.no_grad():
@@ -72,13 +91,18 @@ async def predict_damage(
         # 1. Genuine carbon burn scars have low reflectance (R <= 34, G <= 38, B <= 44) and chlorophyll is destroyed (G - R <= 9).
         #    Healthy green forests, grass fields, and river banks have higher reflectance or dominant green (G - R > 9).
         # 2. Active thermal flames / embers emit intense high-temperature radiation (R > 185, R > G + 28, G >= B - 15).
-        pre_arr = np.array(img_pre.resize((256, 256))).astype(float)
-        post_arr = np.array(img_post.resize((256, 256))).astype(float)
+        post_arr = np.array(img_post.resize((256, 256), BILINEAR_RESAMPLE)).astype(float)
         r, g, b = post_arr[:, :, 0], post_arr[:, :, 1], post_arr[:, :, 2]
-        
-        pre_brightness = pre_arr.mean(axis=2)
         post_brightness = post_arr.mean(axis=2)
-        temporal_diff = np.abs(pre_arr - post_arr).mean(axis=2)
+
+        if img_pre is not None:
+            pre_arr = np.array(img_pre.resize((256, 256), BILINEAR_RESAMPLE)).astype(float)
+            pre_brightness = pre_arr.mean(axis=2)
+            temporal_diff = np.abs(pre_arr - post_arr).mean(axis=2)
+        else:
+            pre_arr = post_arr
+            pre_brightness = post_brightness
+            temporal_diff = np.zeros((256, 256), dtype=float)
         
         is_muddy_water_or_dirt = (r >= 100) & (r <= 215) & (g >= 65) & (b >= 35) & (r <= g + 55)
         is_bright_concrete = (r > 195) & (g > 185) & (b > 165)
@@ -147,6 +171,10 @@ async def predict_damage(
             
             acc_record = {
                 "timestamp": datetime.datetime.now().isoformat(),
+                "inference_mode": inference_mode,
+                "pre_resolution": list(pre_size) if pre_size is not None else None,
+                "post_resolution": list(post_size),
+                "aligned_output_resolution": list(aligned_output_size),
                 "selected_hazard_mode": hazard_mode,
                 "detected_hazard_domain": effective_mode,
                 "model_confidence_score": round(float(conf_score), 4),
@@ -193,9 +221,13 @@ async def predict_damage(
     burned_count = int(np.sum(pred_fi))
     
     return {
-        "building_mask": tensor_to_base64(cmap_b, original_size),
-        "flood_mask": tensor_to_base64(cmap_fl, original_size),
-        "fire_mask": tensor_to_base64(cmap_fi, original_size),
+        "building_mask": tensor_to_base64(cmap_b, aligned_output_size),
+        "flood_mask": tensor_to_base64(cmap_fl, aligned_output_size),
+        "fire_mask": tensor_to_base64(cmap_fi, aligned_output_size),
+        "inference_mode": inference_mode,
+        "pre_resolution": list(pre_size) if pre_size is not None else None,
+        "post_resolution": list(post_size),
+        "aligned_output_resolution": list(aligned_output_size),
         "analytics": {
             "minor": minor_count,
             "major": major_count,

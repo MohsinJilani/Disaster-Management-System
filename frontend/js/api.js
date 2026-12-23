@@ -1,21 +1,93 @@
+let lastInferenceMeta = null;
+
+function formatResolution(res) {
+    if (!Array.isArray(res) || res.length < 2) return null;
+    return `${res[0]} × ${res[1]} px`;
+}
+
+function drawPreFallbackPlaceholder(canvas, width = 512, height = 512) {
+    if (!canvas) return;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, width, height);
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(12, 12, width - 24, height - 24);
+    ctx.fillStyle = '#fbbf24';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 18px Outfit, sans-serif';
+    ctx.fillText('Not Provided (Post-Only Fallback)', width / 2, height / 2);
+}
+
+function updateInferenceMetaUI(jsonResponse, hasPreImage) {
+    const metaPanel = document.getElementById('inference-meta');
+    const modeEl = document.getElementById('meta-mode');
+    const preResEl = document.getElementById('meta-pre-res');
+    const postResEl = document.getElementById('meta-post-res');
+    const alignedResEl = document.getElementById('meta-aligned-res');
+
+    const mode = jsonResponse.inference_mode || (hasPreImage ? 'bi_temporal' : 'post_only_fallback');
+    const isFallback = mode === 'post_only_fallback';
+
+    lastInferenceMeta = {
+        inference_mode: mode,
+        pre_resolution: jsonResponse.pre_resolution || null,
+        post_resolution: jsonResponse.post_resolution || null,
+        aligned_output_resolution: jsonResponse.aligned_output_resolution || jsonResponse.post_resolution || null
+    };
+
+    if (!metaPanel) return;
+
+    if (modeEl) {
+        modeEl.innerText = isFallback ? 'Post-Only Fallback' : 'Bi-Temporal (6-Ch)';
+        modeEl.className = `meta-badge ${isFallback ? 'fallback' : 'bitemporal'}`;
+    }
+    if (preResEl) {
+        preResEl.innerText = formatResolution(jsonResponse.pre_resolution) || 'Not Provided (Post-Only Fallback)';
+        preResEl.style.color = isFallback ? '#fbbf24' : '#f8fafc';
+    }
+    if (postResEl) {
+        postResEl.innerText = formatResolution(jsonResponse.post_resolution) || '--';
+    }
+    if (alignedResEl) {
+        const alignedStr = formatResolution(jsonResponse.aligned_output_resolution);
+        alignedResEl.innerText = alignedStr ? `${alignedStr} (Nearest)` : '--';
+    }
+
+    metaPanel.style.display = 'flex';
+}
+
 async function runAssessment() {
-    const preImg = document.getElementById('pre-img').files[0];
-    const postImg = document.getElementById('post-img').files[0];
+    const preImg = document.getElementById('pre-img').files[0] || null;
+    const postImg = document.getElementById('post-img').files[0] || null;
     const statusDiv = document.getElementById('status');
     const runBtn = document.getElementById('run-btn');
+    const preDrop = document.getElementById('drop-pre');
 
-    if (!preImg || !postImg) {
-        statusDiv.innerText = "Error: Upload both images first.";
+    if (!postImg) {
+        statusDiv.innerText = "Error: Upload a post-disaster image first.";
         statusDiv.style.color = "#ff6b6b";
         return;
     }
 
-    statusDiv.innerText = "Running inference...";
+    if (!preImg && preDrop) {
+        preDrop.classList.remove('has-file');
+        preDrop.classList.add('fallback-mode');
+        preDrop.querySelector('.file-msg').textContent = "Not Provided (Post-Only Fallback)";
+    }
+
+    statusDiv.innerText = preImg
+        ? "Running bi-temporal inference..."
+        : "Running post-only fallback inference...";
     statusDiv.style.color = "#4dabf7";
     runBtn.disabled = true;
 
     const formData = new FormData();
-    formData.append("pre_image", preImg);
+    if (preImg) {
+        formData.append("pre_image", preImg);
+    }
     formData.append("post_image", postImg);
     
     const hazardModeEl = document.getElementById('hazard-mode');
@@ -49,7 +121,12 @@ async function runAssessment() {
         const floodUrl = createBlobUrl(jsonResponse.flood_mask);
         const fireUrl = createBlobUrl(jsonResponse.fire_mask);
 
-        displayResultOnMap(preImg, damageUrl, floodUrl, fireUrl);
+        // Use post_image whenever pre_image is omitted, and project to aligned post-disaster resolution
+        const baseSceneFile = preImg || postImg;
+        const alignedRes = jsonResponse.aligned_output_resolution || jsonResponse.post_resolution || null;
+
+        displayResultOnMap(baseSceneFile, damageUrl, floodUrl, fireUrl, alignedRes);
+        updateInferenceMetaUI(jsonResponse, Boolean(preImg));
         
         const analytics = jsonResponse.analytics;
         if (analytics) {
@@ -67,19 +144,22 @@ async function runAssessment() {
             }
         }
         
-        document.getElementById('layer-controls').style.display = 'none'; // No need for manual checkboxes when all 4 separated views are visible simultaneously!
+        document.getElementById('layer-controls').style.display = 'none'; // All 4 separated views are visible simultaneously
         document.getElementById('analytics-widget').style.display = 'block';
         
-        // Permanently replace single overlapping map with the 4-panel separated result grid!
+        // Replace single overlapping map with the 4-panel separated result grid
         const mapEl = document.getElementById('map');
         const gridEl = document.getElementById('grid-container');
         if (mapEl) mapEl.style.display = 'none';
         if (gridEl) gridEl.style.display = 'grid';
 
-        // Render standalone view screens directly in browser without overlap!
-        renderOnScreenMatrix(preImg, damageUrl, floodUrl, fireUrl);
+        // Render standalone view screens aligned to post-disaster output dimensions
+        renderOnScreenMatrix(baseSceneFile, damageUrl, floodUrl, fireUrl, alignedRes, Boolean(preImg));
 
-        statusDiv.innerText = "Assessment Complete.";
+        const isFallback = (jsonResponse.inference_mode || '') === 'post_only_fallback' || !preImg;
+        statusDiv.innerText = isFallback
+            ? "Assessment Complete (Post-Only Fallback)"
+            : "Assessment Complete (Bi-Temporal)";
         statusDiv.style.color = "#51cf66";
     } catch (error) {
         console.error("Inference Error:", error);
@@ -102,8 +182,19 @@ function saveSingleCard(canvasId, label) {
     }, 'image/png');
 }
 
-function renderOnScreenMatrix(baseFile, damageUrl, floodUrl, fireUrl) {
-    const baseUrl = URL.createObjectURL(baseFile);
+function renderOnScreenMatrix(baseFile, damageUrl, floodUrl, fireUrl, alignedResolution = null, hasPreImage = true) {
+    const postInput = document.getElementById('post-img');
+    const effectiveBaseFile = baseFile || (postInput && postInput.files ? postInput.files[0] : null);
+
+    // If a dedicated pre-disaster preview canvas exists and pre_image was omitted, show placeholder
+    const optionalPreCanvas = document.getElementById('canvas-pre');
+    if (optionalPreCanvas && !hasPreImage) {
+        drawPreFallbackPlaceholder(optionalPreCanvas);
+    }
+
+    if (!effectiveBaseFile) return;
+
+    const baseUrl = URL.createObjectURL(effectiveBaseFile);
     const baseImg = new Image();
     
     baseImg.onload = async () => {
@@ -118,20 +209,27 @@ function renderOnScreenMatrix(baseFile, damageUrl, floodUrl, fireUrl) {
         const imgDamage = await loadLayerImg(damageUrl);
         const imgFlood = await loadLayerImg(floodUrl);
         const imgFire = await loadLayerImg(fireUrl);
+
+        const targetW = Array.isArray(alignedResolution) && alignedResolution.length === 2
+            ? alignedResolution[0]
+            : (imgDamage ? imgDamage.width : baseImg.width);
+        const targetH = Array.isArray(alignedResolution) && alignedResolution.length === 2
+            ? alignedResolution[1]
+            : (imgDamage ? imgDamage.height : baseImg.height);
         
         const drawOnCanvas = (canvasId, maskList) => {
             const c = document.getElementById(canvasId);
             if (!c) return;
-            c.width = baseImg.width;
-            c.height = baseImg.height;
+            c.width = targetW;
+            c.height = targetH;
             const ctx = c.getContext('2d');
-            ctx.drawImage(baseImg, 0, 0);
+            ctx.drawImage(baseImg, 0, 0, targetW, targetH);
             maskList.forEach(m => {
-                if (m) ctx.drawImage(m, 0, 0);
+                if (m) ctx.drawImage(m, 0, 0, targetW, targetH);
             });
         };
 
-        // Render cleanly separated views with zero shadowing
+        // Render cleanly separated views aligned to post-disaster pixel coordinates
         drawOnCanvas('canvas-building', [imgDamage]);
         drawOnCanvas('canvas-fire', [imgFire]);
         drawOnCanvas('canvas-flood', [imgFlood]);
@@ -145,10 +243,11 @@ function renderOnScreenMatrix(baseFile, damageUrl, floodUrl, fireUrl) {
 function clearUploads() {
     document.getElementById('pre-img').value = "";
     document.getElementById('post-img').value = "";
+    lastInferenceMeta = null;
     
     const preDrop = document.getElementById('drop-pre');
-    preDrop.classList.remove('has-file');
-    preDrop.querySelector('.file-msg').textContent = "Choose or drop file";
+    preDrop.classList.remove('has-file', 'fallback-mode');
+    preDrop.querySelector('.file-msg').textContent = "Choose or drop file (Optional)";
     
     const postDrop = document.getElementById('drop-post');
     postDrop.classList.remove('has-file');
@@ -158,6 +257,9 @@ function clearUploads() {
     statusDiv.innerText = "System Ready";
     statusDiv.style.color = "";
     statusDiv.className = "status-badge ready";
+
+    const metaPanel = document.getElementById('inference-meta');
+    if (metaPanel) metaPanel.style.display = 'none';
     
     document.getElementById('layer-controls').style.display = 'none';
     document.getElementById('analytics-widget').style.display = 'none';
@@ -186,20 +288,27 @@ function clearUploads() {
 
 function downloadReport() {
     try {
-        const preImgFile = document.getElementById('pre-img').files[0];
-        if (!preImgFile || !layers || (!layers.damage && !layers.flood && !layers.fire)) {
+        const preImgFile = document.getElementById('pre-img').files[0] || null;
+        const postImgFile = document.getElementById('post-img').files[0] || null;
+        const baseImgFile = preImgFile || postImgFile;
+
+        if (!baseImgFile || !layers || (!layers.damage && !layers.flood && !layers.fire)) {
             alert("Please run an assessment first!");
             return;
         }
         
-        const baseImgUrl = URL.createObjectURL(preImgFile);
+        const baseImgUrl = URL.createObjectURL(baseImgFile);
         const baseImg = new Image();
         
         baseImg.onload = async () => {
+            const alignedRes = lastInferenceMeta && Array.isArray(lastInferenceMeta.aligned_output_resolution)
+                ? lastInferenceMeta.aligned_output_resolution
+                : [baseImg.width, baseImg.height];
+
             // Guarantee sharp resolution for printable report
-            const panelW = Math.max(baseImg.width, 512);
-            const panelH = Math.max(baseImg.height, 512);
-            const headerH = 120;
+            const panelW = Math.max(alignedRes[0], 512);
+            const panelH = Math.max(alignedRes[1], 512);
+            const headerH = 126;
             const pad = 15;
             
             const canvas = document.createElement('canvas');
@@ -214,11 +323,20 @@ function downloadReport() {
             // Render Executive Title Bar
             ctx.fillStyle = "#ffffff";
             ctx.font = "bold 26px Outfit, sans-serif";
-            ctx.fillText("DISASTER DAMAGE ASSESSMENT EXECUTIVE REPORT", pad, 40);
+            ctx.fillText("DISASTER DAMAGE ASSESSMENT EXECUTIVE REPORT", pad, 38);
             
+            const modeLabel = (!preImgFile || (lastInferenceMeta && lastInferenceMeta.inference_mode === 'post_only_fallback'))
+                ? "Post-Only Fallback (Pre: Not Provided)"
+                : `Bi-Temporal (Pre: ${formatResolution(lastInferenceMeta?.pre_resolution) || 'Provided'})`;
+            const alignedLabel = `${alignedRes[0]}x${alignedRes[1]}`;
+
             ctx.fillStyle = "#8a99ad";
-            ctx.font = "16px Outfit, sans-serif";
-            ctx.fillText("AI Multi-Modal Telemetry & Hazard Segmentation | Timestamp: " + new Date().toLocaleString(), pad, 68);
+            ctx.font = "15px Outfit, sans-serif";
+            ctx.fillText(
+                `Mode: ${modeLabel} | Aligned Output: ${alignedLabel} | Timestamp: ${new Date().toLocaleString()}`,
+                pad,
+                66
+            );
             
             // Render Stats Summary Bar
             const minor = document.getElementById('minor-count').innerText;
@@ -231,10 +349,10 @@ function downloadReport() {
             let statX = pad;
             const drawStat = (label, val, color) => {
                 ctx.fillStyle = "#8a99ad";
-                ctx.fillText(label, statX, 100);
+                ctx.fillText(label, statX, 102);
                 statX += ctx.measureText(label).width + 6;
                 ctx.fillStyle = color;
-                ctx.fillText(val, statX, 100);
+                ctx.fillText(val, statX, 102);
                 statX += ctx.measureText(val).width + 25;
             };
             drawStat("Minor:", minor, "#ffeb3b");
@@ -244,7 +362,7 @@ function downloadReport() {
             drawStat("Burned Area:", burned, "#e031e0");
             
             // Helper to load an image via promise
-            const loadLayerImg = (url) => new Promise((resolve, reject) => {
+            const loadLayerImg = (url) => new Promise((resolve) => {
                 if (!url) { resolve(null); return; }
                 const img = new Image();
                 img.onload = () => resolve(img);
@@ -258,20 +376,15 @@ function downloadReport() {
 
             // Helper to draw a quadrant panel
             const renderPanel = (x, y, layerImgList, title, badgeColor) => {
-                // Draw base satellite photo
                 ctx.drawImage(baseImg, x, y, panelW, panelH);
-                
-                // Draw requested mask layers
                 layerImgList.forEach(m => {
                     if (m) ctx.drawImage(m, x, y, panelW, panelH);
                 });
                 
-                // Draw border around panel
                 ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
                 ctx.lineWidth = 2;
                 ctx.strokeRect(x, y, panelW, panelH);
                 
-                // Draw label badge in upper-left corner
                 ctx.fillStyle = "rgba(10, 12, 16, 0.88)";
                 ctx.fillRect(x, y, panelW, 40);
                 
@@ -312,13 +425,16 @@ function downloadReport() {
 
 async function downloadSeparateLayers() {
     try {
-        const preImgFile = document.getElementById('pre-img').files[0];
-        if (!preImgFile || !layers) {
+        const preImgFile = document.getElementById('pre-img').files[0] || null;
+        const postImgFile = document.getElementById('post-img').files[0] || null;
+        const baseImgFile = preImgFile || postImgFile;
+
+        if (!baseImgFile || !layers) {
             alert("Please run an assessment first!");
             return;
         }
         
-        const baseImgUrl = URL.createObjectURL(preImgFile);
+        const baseImgUrl = URL.createObjectURL(baseImgFile);
         const baseImg = new Image();
         
         baseImg.onload = async () => {
@@ -339,11 +455,11 @@ async function downloadSeparateLayers() {
             for (const [name, maskImg] of Object.entries(masks)) {
                 if (!maskImg) continue;
                 const canvas = document.createElement('canvas');
-                canvas.width = baseImg.width;
-                canvas.height = baseImg.height;
+                canvas.width = maskImg.width || baseImg.width;
+                canvas.height = maskImg.height || baseImg.height;
                 const ctx = canvas.getContext('2d');
-                ctx.drawImage(baseImg, 0, 0);
-                ctx.drawImage(maskImg, 0, 0);
+                ctx.drawImage(baseImg, 0, 0, canvas.width, canvas.height);
+                ctx.drawImage(maskImg, 0, 0, canvas.width, canvas.height);
                 
                 await new Promise(resolve => {
                     canvas.toBlob(blob => {
@@ -352,7 +468,7 @@ async function downloadSeparateLayers() {
                         link.href = URL.createObjectURL(blob);
                         link.click();
                         URL.revokeObjectURL(link.href);
-                        setTimeout(resolve, 300); // Slight pause between multiple downloads
+                        setTimeout(resolve, 300);
                     }, 'image/png');
                 });
             }
