@@ -38,7 +38,7 @@ All notable module milestones and multi-author commits for the **Disaster Manage
 
 ### Multi-Resolution Alignment & Optional Pre-Image API — Hayyan Khurram (`feature/multi-res-fallback`)
 - **2026-12-22** (`b23c5e4`) — `feat(api): support optional pre-disaster fallback and multi-resolution mask alignment`
-  - Upgraded `POST /api/predict` in `backend/main.py` to accept `Optional[UploadFile]` for `pre_image`, run `post_only_fallback` via `torch.zeros_like(tensor_post)` with temporal-diff safeguarding, project all RGBA masks onto `img_post.size` using `Image.NEAREST`, and return `inference_mode`, `pre_resolution`, `post_resolution`, and `aligned_output_resolution`.
+  - Upgraded `POST /api/predict` in `backend/main.py` to accept `Optional[UploadFile]` for `pre_image`, run `post_only_fallback` via `tensor_post.clone()` (matching single-timestamp training) with temporal-diff safeguarding, project all RGBA masks onto `img_post.size` using `Image.NEAREST`, and return `inference_mode`, `pre_resolution`, `post_resolution`, and `aligned_output_resolution`.
 
 ### Evaluation Suite Consolidation — Abdul Musavir (`feature/multi-res-fallback`)
 - **2026-12-22** (`d0ee1bf`) — `refactor(eval): remove temporary debug scripts and organize evaluation suite`

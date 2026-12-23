@@ -156,8 +156,8 @@ async def predict_damage(
     if img_pre is not None:
         tensor_pre = transform(img_pre)  # (3, 256, 256)
     else:
-        # Post-only fallback: zero pre-disaster channels preserve the 6-channel Siamese weight signature
-        tensor_pre = torch.zeros_like(tensor_post)
+        # Post-only fallback: duplicate post-RGB across channels 0:3 matching single-timestamp training in dataset.py
+        tensor_pre = tensor_post.clone()
 
     # Stack [Pre-RGB | Post-RGB] -> (1, 6, 256, 256)
     combined = torch.cat((tensor_pre, tensor_post), dim=0).unsqueeze(0).to(device)

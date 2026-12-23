@@ -103,7 +103,7 @@ class MultiHeadDisasterUNet(nn.Module):
 
         Args:
             x: Stacked bi-temporal tensor `(B, 6, H, W)` where `x[:, :3]` is pre-RGB
-               (or zeros in post-only fallback mode) and `x[:, 3:]` is post-RGB.
+               (or duplicated post-RGB in post-only fallback mode) and `x[:, 3:]` is post-RGB.
 
         Returns:
             Dict mapping `'building'` -> `(B, 4, H, W)`, `'flood'` -> `(B, 1, H, W)`,

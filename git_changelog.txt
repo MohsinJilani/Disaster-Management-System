@@ -1,4 +1,22 @@
-﻿* 36b4a37 - 2026-12-23 | Hayyan Khurram <f24607001@nutech.edu.pk> | fix(backend): audit requirements.txt and add graceful weights-missing guidance| 
+﻿* ab36df0 - 2026-12-23 | Hayyan Khurram <f24607001@nutech.edu.pk> | fix(api): align post-only fallback tensor stacking with single-timestamp training| 
+|  CHANGELOG.md        | 2 +-
+|  CONTRIBUTIONS.md    | 2 +-
+|  README.md           | 2 +-
+|  backend/main.py     | 4 ++--
+|  backend/ml/model.py | 2 +-
+|  5 files changed, 6 insertions(+), 6 deletions(-)
+
+* 9553829 - 2026-12-23 | Soban Abbasi <f24607026@nutech.edu.pk> | docs(code): add technical docstrings, inline comments, and reproducible setup guide| 
+|  CHANGELOG.md        |  20 ++++++++
+|  CONTRIBUTIONS.md    |  22 ++-------
+|  README.md           |  92 ++++++++++++++++++++++++-----------
+|  backend/ml/model.py |  90 +++++++++++++++++++++++++++-------
+|  frontend/js/api.js  | 131 ++++++++++++++++++++++++++++++--------------------
+|  frontend/js/map.js  |  24 +++++++--
+|  git_changelog.txt   |  23 ++++++++-
+|  7 files changed, 281 insertions(+), 121 deletions(-)
+
+* 36b4a37 - 2026-12-23 | Hayyan Khurram <f24607001@nutech.edu.pk> | fix(backend): audit requirements.txt and add graceful weights-missing guidance| 
 |  backend/main.py          | 207 ++++++++++++++++++++++++++++++---------------
 |  backend/requirements.txt |  32 ++++---
 |  2 files changed, 160 insertions(+), 79 deletions(-)
