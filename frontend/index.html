@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Custom Styling -->
-    <link rel="stylesheet" href="css/style.css?v=4">
+    <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
     <div class="app-container">
@@ -24,20 +24,20 @@
             </div>
             
             <p class="subtitle">
-                Upload high-res xBD satellite imagery pairs to instantly map structural disaster damage via our accelerated neural network.
+                Upload post-disaster (and optional pre-disaster) satellite imagery to map multi-hazard disaster damage across resolutions.
             </p>
             
             <div class="upload-section">
                 <div class="input-group">
-                    <label>Pre-Disaster Tile</label>
+                    <label>Pre-Disaster Tile <span class="optional-tag">(Optional)</span></label>
                     <div class="file-drop-area" id="drop-pre">
-                        <span class="file-msg">Choose or drop file</span>
+                        <span class="file-msg">Choose or drop file (Optional)</span>
                         <input type="file" id="pre-img" accept="image/*">
                     </div>
                 </div>
                 
                 <div class="input-group">
-                    <label>Post-Disaster Tile</label>
+                    <label>Post-Disaster Tile <span class="required-tag">(Required)</span></label>
                     <div class="file-drop-area" id="drop-post">
                         <span class="file-msg">Choose or drop file</span>
                         <input type="file" id="post-img" accept="image/*">
@@ -57,7 +57,7 @@
 
             <div class="action-buttons" style="display: flex; gap: 12px; margin-top: 10px;">
                 <button id="run-btn" class="glow-btn" style="flex: 2;" onclick="runAssessment()">
-                    <span>Run Analysis</span>
+                    <span>Analyze Region</span>
                     <div class="btn-glow"></div>
                 </button>
                 <button id="clear-btn" class="glow-btn" style="flex: 1; border-color: #ff4444; color: #ff8888;" onclick="clearUploads()">
@@ -66,6 +66,26 @@
             </div>
             
             <div id="status" class="status-badge ready">System Ready</div>
+
+            <!-- Inference Mode & Multi-Resolution Alignment Metadata -->
+            <div id="inference-meta" class="glass-panel-inner inference-meta" style="display: none;">
+                <div class="meta-row">
+                    <span class="meta-label">Inference Mode:</span>
+                    <span id="meta-mode" class="meta-badge">--</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Pre-Disaster:</span>
+                    <span id="meta-pre-res" class="meta-val">--</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Post-Disaster:</span>
+                    <span id="meta-post-res" class="meta-val">--</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Aligned Output:</span>
+                    <span id="meta-aligned-res" class="meta-val">--</span>
+                </div>
+            </div>
             
             <!-- Layer Toggles (Hidden by default) -->
             <div id="layer-controls" class="glass-panel-inner" style="display: none; margin-top: 15px; margin-bottom: 5px; padding: 15px;">
@@ -185,8 +205,8 @@
 
     <!-- Scripts -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="js/map.js?v=5"></script>
-    <script src="js/api.js?v=5"></script>
+    <script src="js/map.js?v=6"></script>
+    <script src="js/api.js?v=6"></script>
     <script>
         document.querySelectorAll('input[type="file"]').forEach(input => {
             input.addEventListener('change', (e) => {
@@ -196,15 +216,15 @@
                         fileName = fileName.substring(0, 22) + '...';
                     }
                     e.target.previousElementSibling.textContent = fileName;
+                    e.target.parentElement.classList.remove('fallback-mode');
                     e.target.parentElement.classList.add('has-file');
                 }
             });
         });
 
         document.getElementById('run-btn').addEventListener('click', () => {
-            const preImg = document.getElementById('pre-img').files.length;
             const postImg = document.getElementById('post-img').files.length;
-            if (preImg && postImg) {
+            if (postImg) {
                 document.getElementById('map-overlay').style.opacity = '0';
                 setTimeout(() => document.getElementById('map-overlay').style.display = 'none', 500);
             }

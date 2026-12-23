@@ -11,17 +11,28 @@ let layers = {
     fire: null
 };
 
-function displayResultOnMap(baseFile, damageUrl, floodUrl, fireUrl) {
+function displayResultOnMap(baseFile, damageUrl, floodUrl, fireUrl, alignedResolution = null) {
     if (imageOverlay) map.removeLayer(imageOverlay);
     if (layers.damage) map.removeLayer(layers.damage);
     if (layers.flood) map.removeLayer(layers.flood);
     if (layers.fire) map.removeLayer(layers.fire);
 
-    const baseUrl = URL.createObjectURL(baseFile);
+    // Fall back to post_image whenever pre_image is omitted
+    const postInput = document.getElementById('post-img');
+    const effectiveBaseFile = baseFile || (postInput && postInput.files ? postInput.files[0] : null);
+    if (!effectiveBaseFile) return;
+
+    const baseUrl = URL.createObjectURL(effectiveBaseFile);
     const img = new Image();
 
     img.onload = function () {
-        const bounds = [[0, 0], [img.height, img.width]];
+        const targetWidth = Array.isArray(alignedResolution) && alignedResolution.length === 2
+            ? alignedResolution[0]
+            : img.width;
+        const targetHeight = Array.isArray(alignedResolution) && alignedResolution.length === 2
+            ? alignedResolution[1]
+            : img.height;
+        const bounds = [[0, 0], [targetHeight, targetWidth]];
 
         imageOverlay = L.imageOverlay(baseUrl, bounds).addTo(map);
         
@@ -35,12 +46,14 @@ function displayResultOnMap(baseFile, damageUrl, floodUrl, fireUrl) {
         toggleLayer('damage');
         toggleLayer('flood');
         toggleLayer('fire');
-    }
+    };
     img.src = baseUrl;
 }
 
 function toggleLayer(layerId) {
-    const isChecked = document.getElementById(`toggle-${layerId}`).checked;
+    const toggleEl = document.getElementById(`toggle-${layerId}`);
+    if (!toggleEl) return;
+    const isChecked = toggleEl.checked;
     if (layers[layerId]) {
         if (isChecked) {
             map.addLayer(layers[layerId]);
