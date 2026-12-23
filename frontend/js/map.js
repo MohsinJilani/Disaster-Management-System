@@ -1,3 +1,7 @@
+/**
+ * Leaflet.js non-georeferenced pixel-coordinate (`L.CRS.Simple`) map controller
+ * for projecting satellite imagery and aligned RGBA multi-hazard masks.
+ */
 const map = L.map('map', {
     crs: L.CRS.Simple,
     minZoom: -2,
@@ -11,6 +15,15 @@ let layers = {
     fire: null
 };
 
+/**
+ * Project base satellite imagery and returned RGBA hazard overlays onto Leaflet `CRS.Simple`.
+ *
+ * @param {File|null} baseFile - Pre-disaster File (or null in post-only fallback mode).
+ * @param {string} damageUrl - Object URL for decoded building damage RGBA PNG mask.
+ * @param {string} floodUrl - Object URL for decoded flood inundation RGBA PNG mask.
+ * @param {string} fireUrl - Object URL for decoded wildfire burn-scar RGBA PNG mask.
+ * @param {number[]|null} alignedResolution - `[width, height]` matching `img_post.size`.
+ */
 function displayResultOnMap(baseFile, damageUrl, floodUrl, fireUrl, alignedResolution = null) {
     if (imageOverlay) map.removeLayer(imageOverlay);
     if (layers.damage) map.removeLayer(layers.damage);
@@ -26,6 +39,7 @@ function displayResultOnMap(baseFile, damageUrl, floodUrl, fireUrl, alignedResol
     const img = new Image();
 
     img.onload = function () {
+        // Project base tile and nearest-neighbor masks onto the aligned post-disaster coordinate grid
         const targetWidth = Array.isArray(alignedResolution) && alignedResolution.length === 2
             ? alignedResolution[0]
             : img.width;
@@ -35,14 +49,13 @@ function displayResultOnMap(baseFile, damageUrl, floodUrl, fireUrl, alignedResol
         const bounds = [[0, 0], [targetHeight, targetWidth]];
 
         imageOverlay = L.imageOverlay(baseUrl, bounds).addTo(map);
-        
+
         layers.damage = L.imageOverlay(damageUrl, bounds, { interactive: false }).addTo(map);
         layers.flood = L.imageOverlay(floodUrl, bounds, { interactive: false }).addTo(map);
         layers.fire = L.imageOverlay(fireUrl, bounds, { interactive: false }).addTo(map);
 
         map.fitBounds(bounds);
-        
-        // Ensure UI toggles match the newly loaded map layers
+
         toggleLayer('damage');
         toggleLayer('flood');
         toggleLayer('fire');
@@ -50,6 +63,11 @@ function displayResultOnMap(baseFile, damageUrl, floodUrl, fireUrl, alignedResol
     img.src = baseUrl;
 }
 
+/**
+ * Toggle visibility of an individual hazard `L.imageOverlay` layer by key (`damage`, `flood`, `fire`).
+ *
+ * @param {string} layerId - Hazard layer identifier matching checkbox `toggle-<layerId>`.
+ */
 function toggleLayer(layerId) {
     const toggleEl = document.getElementById(`toggle-${layerId}`);
     if (!toggleEl) return;

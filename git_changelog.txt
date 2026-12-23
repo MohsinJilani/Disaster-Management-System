@@ -1,4 +1,25 @@
-﻿*   b7d5361 - 2026-12-23 | Mohsin Jilani <f24607011@nutech.edu.pk> | Merge branch 'feature/multi-res-fallback' into main
+﻿* 36b4a37 - 2026-12-23 | Hayyan Khurram <f24607001@nutech.edu.pk> | fix(backend): audit requirements.txt and add graceful weights-missing guidance| 
+|  backend/main.py          | 207 ++++++++++++++++++++++++++++++---------------
+|  backend/requirements.txt |  32 ++++---
+|  2 files changed, 160 insertions(+), 79 deletions(-)
+
+* 9293331 - 2026-12-23 | Mohsin Jilani <f24607011@nutech.edu.pk> | chore(repro): add deterministic seeding, cross-platform paths, and sample test tiles| 
+|  backend/eval/evaluate.py |  68 ++++++++++++++-----
+|  backend/ml/__init__.py   |   1 +
+|  backend/ml/dataset.py    | 114 +++++++++++++++++++++-----------
+|  backend/ml/train.py      | 160 +++++++++++++++++++++++++++++----------------
+|  samples/sample_post.jpg  | Bin 0 -> 55262 bytes
+|  samples/sample_pre.jpg   | Bin 0 -> 58735 bytes
+|  6 files changed, 231 insertions(+), 112 deletions(-)
+
+* 7dbfcbe - 2026-12-23 | Soban Abbasi <f24607026@nutech.edu.pk> | docs: document multi-resolution harmonization, post-only fallback, and updated changelog| 
+|  CHANGELOG.md      | 22 ++++++++++++++++++
+|  CONTRIBUTIONS.md  | 24 +++++++++----------
+|  README.md         | 66 ++++++++++++++++++++++++++++++++++++-----------------
+|  git_changelog.txt | 46 ++++++++++++++++++++++++++++++++++++-
+|  4 files changed, 124 insertions(+), 34 deletions(-)
+
+*   b7d5361 - 2026-12-23 | Mohsin Jilani <f24607011@nutech.edu.pk> | Merge branch 'feature/multi-res-fallback' into main
 |\  
 | * cd8a56a - 2026-12-23 | Ahmad <kingahmad7274@gmail.com> | feat(ui): allow post-only analysis and display resolution/mode metadata| | 
 | |  frontend/css/style.css |  75 ++++++++++++++++

@@ -4,6 +4,26 @@ All notable module milestones and multi-author commits for the **Disaster Manage
 
 ---
 
+## [1.2.0] — 2026-12-23
+
+### Technical Docstrings & Reproducible Setup Guide — Soban Abbasi (`main`)
+- **2026-12-23** — `docs(code): add technical docstrings, inline comments, and reproducible setup guide`
+  - Added module, class, and function docstrings (with tensor shapes and algorithm notes) across `backend/ml/model.py`, `backend/ml/dataset.py`, `backend/ml/train.py`, `backend/eval/evaluate.py`, `backend/main.py`, `frontend/js/api.js`, and `frontend/js/map.js`.
+  - Updated [README.md](README.md) with step-by-step reproducible setup, GitHub Releases checkpoint download instructions, and instant-grading tests using `samples/sample_pre.jpg` and `samples/sample_post.jpg`.
+  - Updated [CONTRIBUTIONS.md](CONTRIBUTIONS.md), [CHANGELOG.md](CHANGELOG.md), and [git_changelog.txt](git_changelog.txt).
+
+### Dependency Audit & Graceful Missing-Weights Guidance — Hayyan Khurram (`main`)
+- **2026-12-23** (`36b4a37`) — `fix(backend): audit requirements.txt and add graceful weights-missing guidance`
+  - Audited all third-party imports across `backend/` and pinned minimum compatible package versions in `backend/requirements.txt` (including `httpx` for `TestClient` smoke tests).
+  - Refactored `backend/main.py` paths to `pathlib.Path(__file__).resolve()` and added `load_checkpoint_safely()` so missing `artifacts/multi_task_weights.pth` logs actionable GitHub Releases download instructions instead of crashing.
+
+### Deterministic Seeding, Cross-Platform Paths & Grading Samples — Mohsin Jilani (`main`)
+- **2026-12-23** (`9293331`) — `chore(repro): add deterministic seeding, cross-platform paths, and sample test tiles`
+  - Added `set_seed(seed: int = 42)` (`random`, `numpy`, `torch`, `cudnn.deterministic = True`) to `backend/ml/train.py` and `backend/eval/evaluate.py`, refactored all relative path lookups to `pathlib.Path(__file__).resolve()`, and added `backend/ml/__init__.py`.
+  - Added lightweight Hurricane Florence test imagery (`samples/sample_pre.jpg` and `samples/sample_post.jpg`, `111 KB` total) for instant bi-temporal and post-only grading without 100 GB dataset downloads.
+
+---
+
 ## [1.1.0] — 2026-12-23
 
 ### Architecture & Release Documentation — Soban Abbasi (`main`)

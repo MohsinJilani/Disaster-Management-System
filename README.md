@@ -2,6 +2,9 @@
 
 An end-to-end deep learning and geospatial visualization platform for automated multi-hazard disaster damage assessment from bi-temporal (or single-timestamp post-disaster) satellite imagery. Built with a **Multi-Task Siamese U-Net** in PyTorch, a **FastAPI** inference backend with empirical radiometric guardrails, and an interactive **Leaflet.js** web dashboard.
 
+- **Tested Environment:** Python `3.10+` (verified on **Python `3.14.5`**, **PyTorch `2.11.0+cu128`**, **FastAPI `0.136.3`** on Windows/Linux).
+- **Reproducibility:** Deterministic RNG seeding (`set_seed(42)` across `random`, `numpy`, `torch`, and `cudnn.deterministic=True`) and working-directory-independent `pathlib.Path` resolution across all training, evaluation, and API scripts.
+
 ---
 
 ## Architecture Overview
@@ -21,7 +24,7 @@ An end-to-end deep learning and geospatial visualization platform for automated 
      - `fire_head` (1 channel): Binary wildfire burn-scar & active thermal mask.
 
 3. **Training & Dynamic Masked Loss (`backend/ml/train.py`)**
-   - Joint multi-dataset training via `ConcatDataset` using `AdamW` (`lr=1e-4`) and CUDA Automatic Mixed Precision (`torch.autocast` + `GradScaler`).
+   - Joint multi-dataset training via `ConcatDataset` using `AdamW` (`lr=1e-4`), deterministic seeding (`set_seed(42)`), and CUDA Automatic Mixed Precision (`torch.autocast` + `GradScaler`).
    - **Dynamic Masked Loss**: Computes class-weighted `CrossEntropyLoss` (`[1.0, 15.0, 20.0, 25.0]`) for building damage and positive-weighted `BCEWithLogitsLoss` (`pos_weight=8.0` for flood, `10.0` for fire), paired with gentle negative supervision on inactive hazard heads to prevent cross-domain false positives.
 
 4. **FastAPI Backend & Mask Serialization (`backend/main.py`)**
@@ -60,22 +63,26 @@ An end-to-end deep learning and geospatial visualization platform for automated 
 disaster-damage-assessment/
 ├── backend/
 │   ├── main.py                  # FastAPI server, post-only fallback, multi-res alignment & Base64 masks
-│   ├── requirements.txt         # Python runtime dependencies
+│   ├── requirements.txt         # Audited Python dependencies with minimum compatible versions
 │   ├── ml/
+│   │   ├── __init__.py
 │   │   ├── dataset.py           # Unified xBD, SpaceNet 8, and NASA HLS Zarr loader
 │   │   ├── model.py             # Shared 6-channel Encoder + 3-Head Siamese U-Net
-│   │   └── train.py             # Multi-task training loop & Dynamic Masked Loss
+│   │   └── train.py             # Deterministic multi-task training loop & Dynamic Masked Loss
 │   └── eval/
 │       ├── __init__.py
-│       └── evaluate.py          # Multi-dataset model checkpoint evaluation suite
+│       └── evaluate.py          # Deterministic multi-dataset checkpoint evaluation suite
 ├── frontend/
 │   ├── index.html               # Dashboard markup, optional pre-image input & 4-panel matrix
 │   ├── css/style.css            # Dark glassmorphic UI & metadata badge styling
 │   └── js/
 │       ├── map.js               # Leaflet.js map & aligned image overlay projection
 │       └── api.js               # Inference API client, post-only fallback & PNG exports
+├── samples/
+│   ├── sample_pre.jpg           # Lightweight pre-disaster satellite tile for instant grading (~57 KB)
+│   └── sample_post.jpg          # Lightweight post-disaster satellite tile for instant grading (~54 KB)
 ├── artifacts/
-│   ├── multi_task_weights.pth   # Trained 6-channel model weights (gitignored, >50MB)
+│   ├── multi_task_weights.pth   # Trained 6-channel model weights (download from GitHub Releases)
 │   └── accuracy_reports/        # Per-run inference accuracy JSON logs
 ├── data/                        # Raw datasets: xbd/, flood/, fire/ (gitignored)
 ├── CONTRIBUTIONS.md             # Academic team contribution breakdown
@@ -85,44 +92,71 @@ disaster-damage-assessment/
 
 ---
 
-## Setup & Usage
+## Reproducible Setup & Execution Guide
 
-### 1. Create Environment & Install Dependencies
+### 1. Clone & Create Virtual Environment
 ```bash
-python -m venv .venv
-# Windows PowerShell
-.\.venv\Scripts\Activate.ps1
-# Linux / macOS
-# source .venv/bin/activate
+git clone https://github.com/MohsinJilani/Disaster-Management-System.git
+cd Disaster-Management-System
 
+python -m venv .venv
+# Windows PowerShell:
+.\.venv\Scripts\Activate.ps1
+# Linux / macOS:
+# source .venv/bin/activate
+```
+
+### 2. Install Audited Dependencies
+```bash
 pip install -r backend/requirements.txt
 ```
+*(Requires Python `3.10+`; verified on Python `3.14.5` with PyTorch `2.11.0+cu128`. For GPU acceleration on CUDA systems, install the matching CUDA wheel from https://pytorch.org if not already present.)*
 
-### 2. Prepare Data, Train, or Evaluate (Optional)
-Place datasets under `data/xbd/raw`, `data/flood/raw`, and `data/fire/raw` (excluded from Git via `.gitignore`).
+### 3. Download Trained Model Weights (`multi_task_weights.pth`)
+Because the trained checkpoint exceeds GitHub's 50 MB repository file recommendation (~52.5 MB), it is distributed via **GitHub Releases**:
+1. Download **`multi_task_weights.pth`** from:
+   https://github.com/MohsinJilani/Disaster-Management-System/releases
+2. Place the file at:
+   ```text
+   artifacts/multi_task_weights.pth
+   ```
+*(If `artifacts/multi_task_weights.pth` is absent on a fresh clone, `backend/main.py` logs an actionable warning with the download link and starts gracefully with uninitialized weights rather than crashing.)*
+
+### 4. Launch the FastAPI Inference Backend
+Run from the repository root (or from `backend/`):
 ```bash
-# Train multi-task weights from scratch
-cd backend/ml
-python train.py
-
-# Run multi-dataset checkpoint evaluation
-python ../eval/evaluate.py
+uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
 ```
+- API endpoint: `http://localhost:8000/api/predict`
+- Interactive Swagger UI: `http://localhost:8000/docs`
 
-### 3. Start the FastAPI Inference Server
+### 5. Launch the Frontend Dashboard
+In a second terminal, serve `frontend/` locally (or open `frontend/index.html` in a browser):
 ```bash
-cd backend
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+python -m http.server 5500 --directory frontend
 ```
-The API will be available at `http://localhost:8000` (interactive Swagger docs at `http://localhost:8000/docs`).
+Open `http://localhost:5500` in your browser.
 
-### 4. Launch the Frontend Dashboard
-Open `frontend/index.html` directly in a browser or serve it locally:
+### 6. Quick-Test Instructions (Instant Grading with `samples/`)
+No 100 GB dataset download is needed to test the system. Use the bundled Hurricane Florence satellite pair in `samples/` (`111 KB` total):
+1. **Bi-Temporal Mode Test:**
+   - Upload `samples/sample_pre.jpg` into **Pre-Disaster Tile (Optional)**.
+   - Upload `samples/sample_post.jpg` into **Post-Disaster Tile (Required)**.
+   - Keep **Analysis Focus Mode** on `Auto-Detect All Hazards` (or `Flood` / `Structural Damage`) and click **Analyze Region**.
+   - Verify the sidebar shows `Inference Mode: Bi-Temporal (6-Ch)`, resolution metadata (`512 × 512 px`), pixel analytics, and the 4-panel non-overlapping assessment grid. Click **Download Executive Report (2x2 Matrix)** to export the composite PNG report.
+2. **Post-Only Fallback Mode Test:**
+   - Click **Clear**, then upload **only** `samples/sample_post.jpg` into **Post-Disaster Tile (Required)** (leave Pre-Disaster empty).
+   - Click **Analyze Region** and verify the sidebar switches to `Inference Mode: Post-Only Fallback` with `Pre-Disaster: Not Provided (Post-Only Fallback)`.
+
+### 7. Optional: Deterministic Training & Evaluation (Requires Full Datasets)
+If raw datasets are placed under `data/xbd/raw`, `data/flood/raw`, and `data/fire/raw`, both scripts use `pathlib` and `set_seed(42)` and can be invoked from any directory:
 ```bash
-cd frontend
-python -m http.server 5500
+# Run deterministic multi-task training
+python backend/ml/train.py
+
+# Run deterministic multi-dataset checkpoint evaluation
+python backend/eval/evaluate.py
 ```
-Then visit `http://localhost:5500`, upload a required post-disaster image (and optional pre-disaster image of any resolution), select a hazard focus mode, and click **Analyze Region**.
 
 ---
 
@@ -130,7 +164,7 @@ Then visit `http://localhost:5500`, upload a required post-disaster image (and o
 
 | Member | Email | Primary Responsibility |
 | :--- | :--- | :--- |
-| **Mohsin Jilani** | `f24607011@nutech.edu.pk` | Repository Owner, Multi-Dataset Ingestion & Preprocessing |
+| **Mohsin Jilani** | `f24607011@nutech.edu.pk` | Repository Owner, Multi-Dataset Ingestion, Reproducibility & Packaging |
 | **Soban Abbasi** | `f24607026@nutech.edu.pk` | Project Lead, Shared Encoder + 3-Head Siamese U-Net Architecture |
 | **Abdul Musavir** | `f24607007@nutech.edu.pk` | Training Loop, Dynamic Masked Loss & Evaluation Suite |
 | **Hayyan Khurram** | `f24607001@nutech.edu.pk` | FastAPI Backend, Multi-Resolution Alignment & Mask Serialization |

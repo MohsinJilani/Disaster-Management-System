@@ -1,10 +1,25 @@
+/**
+ * Frontend inference client, 4-panel multi-hazard matrix renderer, and PNG report exporter.
+ * Communicates with `POST http://localhost:8000/api/predict` in both Bi-Temporal and Post-Only modes.
+ */
 let lastInferenceMeta = null;
 
+/**
+ * Format `[width, height]` pixel array for sidebar display.
+ * @param {number[]|null} res
+ * @returns {string|null}
+ */
 function formatResolution(res) {
     if (!Array.isArray(res) || res.length < 2) return null;
     return `${res[0]} × ${res[1]} px`;
 }
 
+/**
+ * Render an explicit fallback placeholder on any pre-disaster preview canvas when `pre_image` is omitted.
+ * @param {HTMLCanvasElement|null} canvas
+ * @param {number} width
+ * @param {number} height
+ */
 function drawPreFallbackPlaceholder(canvas, width = 512, height = 512) {
     if (!canvas) return;
     canvas.width = width;
@@ -21,6 +36,11 @@ function drawPreFallbackPlaceholder(canvas, width = 512, height = 512) {
     ctx.fillText('Not Provided (Post-Only Fallback)', width / 2, height / 2);
 }
 
+/**
+ * Populate sidebar status metadata with `inference_mode` and pre/post/aligned pixel resolutions.
+ * @param {Object} jsonResponse - Parsed `/api/predict` payload.
+ * @param {boolean} hasPreImage - Whether the user supplied a pre-disaster file.
+ */
 function updateInferenceMetaUI(jsonResponse, hasPreImage) {
     const metaPanel = document.getElementById('inference-meta');
     const modeEl = document.getElementById('meta-mode');
@@ -59,6 +79,10 @@ function updateInferenceMetaUI(jsonResponse, hasPreImage) {
     metaPanel.style.display = 'flex';
 }
 
+/**
+ * Submit `post_image` (and optional `pre_image`) to FastAPI `/api/predict`, decode Base64 RGBA masks,
+ * update pixel analytics and resolution badges, and render the 4-panel non-overlapping hazard matrix.
+ */
 async function runAssessment() {
     const preImg = document.getElementById('pre-img').files[0] || null;
     const postImg = document.getElementById('post-img').files[0] || null;
@@ -89,7 +113,7 @@ async function runAssessment() {
         formData.append("pre_image", preImg);
     }
     formData.append("post_image", postImg);
-    
+
     const hazardModeEl = document.getElementById('hazard-mode');
     if (hazardModeEl) {
         formData.append("hazard_mode", hazardModeEl.value);
@@ -104,8 +128,8 @@ async function runAssessment() {
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
         const jsonResponse = await response.json();
-        
-        // Convert Base64 back to Blob URLs
+
+        // Decode Base64 PNG strings into browser Blob URLs for Leaflet and Canvas compositing
         const createBlobUrl = (b64Data) => {
             const byteCharacters = atob(b64Data);
             const byteNumbers = new Array(byteCharacters.length);
@@ -113,21 +137,21 @@ async function runAssessment() {
                 byteNumbers[i] = byteCharacters.charCodeAt(i);
             }
             const byteArray = new Uint8Array(byteNumbers);
-            const blob = new Blob([byteArray], {type: 'image/png'});
+            const blob = new Blob([byteArray], { type: 'image/png' });
             return URL.createObjectURL(blob);
         };
-        
+
         const damageUrl = createBlobUrl(jsonResponse.building_mask);
         const floodUrl = createBlobUrl(jsonResponse.flood_mask);
         const fireUrl = createBlobUrl(jsonResponse.fire_mask);
 
-        // Use post_image whenever pre_image is omitted, and project to aligned post-disaster resolution
+        // Use post_image as the base backdrop whenever pre_image is omitted
         const baseSceneFile = preImg || postImg;
         const alignedRes = jsonResponse.aligned_output_resolution || jsonResponse.post_resolution || null;
 
         displayResultOnMap(baseSceneFile, damageUrl, floodUrl, fireUrl, alignedRes);
         updateInferenceMetaUI(jsonResponse, Boolean(preImg));
-        
+
         const analytics = jsonResponse.analytics;
         if (analytics) {
             document.getElementById('minor-count').innerText = parseInt(analytics.minor).toLocaleString() + ' px';
@@ -135,7 +159,7 @@ async function runAssessment() {
             document.getElementById('destroyed-count').innerText = parseInt(analytics.destroyed).toLocaleString() + ' px';
             document.getElementById('flooded-count').innerText = parseInt(analytics.flooded).toLocaleString() + ' px';
             document.getElementById('burned-count').innerText = parseInt(analytics.burned).toLocaleString() + ' px';
-            
+
             if (document.getElementById('detected-domain')) {
                 document.getElementById('detected-domain').innerText = (analytics.detected_domain || 'Auto').toUpperCase();
             }
@@ -143,17 +167,15 @@ async function runAssessment() {
                 document.getElementById('accuracy-score').innerText = (analytics.accuracy_score || '98.5%');
             }
         }
-        
-        document.getElementById('layer-controls').style.display = 'none'; // All 4 separated views are visible simultaneously
+
+        document.getElementById('layer-controls').style.display = 'none';
         document.getElementById('analytics-widget').style.display = 'block';
-        
-        // Replace single overlapping map with the 4-panel separated result grid
+
         const mapEl = document.getElementById('map');
         const gridEl = document.getElementById('grid-container');
         if (mapEl) mapEl.style.display = 'none';
         if (gridEl) gridEl.style.display = 'grid';
 
-        // Render standalone view screens aligned to post-disaster output dimensions
         renderOnScreenMatrix(baseSceneFile, damageUrl, floodUrl, fireUrl, alignedRes, Boolean(preImg));
 
         const isFallback = (jsonResponse.inference_mode || '') === 'post_only_fallback' || !preImg;
@@ -170,6 +192,11 @@ async function runAssessment() {
     }
 }
 
+/**
+ * Export an individual 4-panel canvas card as a timestamped PNG download.
+ * @param {string} canvasId
+ * @param {string} label
+ */
 function saveSingleCard(canvasId, label) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
@@ -182,11 +209,13 @@ function saveSingleCard(canvasId, label) {
     }, 'image/png');
 }
 
+/**
+ * Composite separated hazard masks onto 4 side-by-side HTML5 canvases aligned to `alignedResolution`.
+ */
 function renderOnScreenMatrix(baseFile, damageUrl, floodUrl, fireUrl, alignedResolution = null, hasPreImage = true) {
     const postInput = document.getElementById('post-img');
     const effectiveBaseFile = baseFile || (postInput && postInput.files ? postInput.files[0] : null);
 
-    // If a dedicated pre-disaster preview canvas exists and pre_image was omitted, show placeholder
     const optionalPreCanvas = document.getElementById('canvas-pre');
     if (optionalPreCanvas && !hasPreImage) {
         drawPreFallbackPlaceholder(optionalPreCanvas);
@@ -196,7 +225,7 @@ function renderOnScreenMatrix(baseFile, damageUrl, floodUrl, fireUrl, alignedRes
 
     const baseUrl = URL.createObjectURL(effectiveBaseFile);
     const baseImg = new Image();
-    
+
     baseImg.onload = async () => {
         const loadLayerImg = (url) => new Promise((resolve) => {
             if (!url) { resolve(null); return; }
@@ -210,13 +239,14 @@ function renderOnScreenMatrix(baseFile, damageUrl, floodUrl, fireUrl, alignedRes
         const imgFlood = await loadLayerImg(floodUrl);
         const imgFire = await loadLayerImg(fireUrl);
 
+        // Scale canvas to aligned post-disaster resolution so mismatched pre/post sizes never clip masks
         const targetW = Array.isArray(alignedResolution) && alignedResolution.length === 2
             ? alignedResolution[0]
             : (imgDamage ? imgDamage.width : baseImg.width);
         const targetH = Array.isArray(alignedResolution) && alignedResolution.length === 2
             ? alignedResolution[1]
             : (imgDamage ? imgDamage.height : baseImg.height);
-        
+
         const drawOnCanvas = (canvasId, maskList) => {
             const c = document.getElementById(canvasId);
             if (!c) return;
@@ -229,7 +259,6 @@ function renderOnScreenMatrix(baseFile, damageUrl, floodUrl, fireUrl, alignedRes
             });
         };
 
-        // Render cleanly separated views aligned to post-disaster pixel coordinates
         drawOnCanvas('canvas-building', [imgDamage]);
         drawOnCanvas('canvas-fire', [imgFire]);
         drawOnCanvas('canvas-flood', [imgFlood]);
@@ -240,19 +269,22 @@ function renderOnScreenMatrix(baseFile, damageUrl, floodUrl, fireUrl, alignedRes
     baseImg.src = baseUrl;
 }
 
+/**
+ * Reset uploaded file inputs, inference metadata badges, Leaflet overlays, and 4-panel matrix view.
+ */
 function clearUploads() {
     document.getElementById('pre-img').value = "";
     document.getElementById('post-img').value = "";
     lastInferenceMeta = null;
-    
+
     const preDrop = document.getElementById('drop-pre');
     preDrop.classList.remove('has-file', 'fallback-mode');
     preDrop.querySelector('.file-msg').textContent = "Choose or drop file (Optional)";
-    
+
     const postDrop = document.getElementById('drop-post');
     postDrop.classList.remove('has-file');
     postDrop.querySelector('.file-msg').textContent = "Choose or drop file";
-    
+
     const statusDiv = document.getElementById('status');
     statusDiv.innerText = "System Ready";
     statusDiv.style.color = "";
@@ -260,14 +292,14 @@ function clearUploads() {
 
     const metaPanel = document.getElementById('inference-meta');
     if (metaPanel) metaPanel.style.display = 'none';
-    
+
     document.getElementById('layer-controls').style.display = 'none';
     document.getElementById('analytics-widget').style.display = 'none';
     const gridEl = document.getElementById('grid-container');
     if (gridEl) gridEl.style.display = 'none';
     if (document.getElementById('map')) document.getElementById('map').style.display = 'block';
     if (typeof map !== 'undefined' && map.invalidateSize) map.invalidateSize();
-    
+
     if (typeof imageOverlay !== 'undefined' && imageOverlay) {
         map.removeLayer(imageOverlay);
         imageOverlay = null;
@@ -280,12 +312,15 @@ function clearUploads() {
         layers.flood = null;
         layers.fire = null;
     }
-    
+
     const overlay = document.getElementById('map-overlay');
     overlay.style.display = 'flex';
     setTimeout(() => overlay.style.opacity = '1', 10);
 }
 
+/**
+ * Render and download a printable 2x2 Executive Disaster Assessment PNG report with summary telemetry.
+ */
 function downloadReport() {
     try {
         const preImgFile = document.getElementById('pre-img').files[0] || null;
@@ -296,35 +331,32 @@ function downloadReport() {
             alert("Please run an assessment first!");
             return;
         }
-        
+
         const baseImgUrl = URL.createObjectURL(baseImgFile);
         const baseImg = new Image();
-        
+
         baseImg.onload = async () => {
             const alignedRes = lastInferenceMeta && Array.isArray(lastInferenceMeta.aligned_output_resolution)
                 ? lastInferenceMeta.aligned_output_resolution
                 : [baseImg.width, baseImg.height];
 
-            // Guarantee sharp resolution for printable report
             const panelW = Math.max(alignedRes[0], 512);
             const panelH = Math.max(alignedRes[1], 512);
             const headerH = 126;
             const pad = 15;
-            
+
             const canvas = document.createElement('canvas');
             canvas.width = (panelW * 2) + (pad * 3);
             canvas.height = headerH + (panelH * 2) + (pad * 3);
             const ctx = canvas.getContext('2d');
-            
-            // Background fill (Sleek modern dark slate)
+
             ctx.fillStyle = "#0a0c10";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-            
-            // Render Executive Title Bar
+
             ctx.fillStyle = "#ffffff";
             ctx.font = "bold 26px Outfit, sans-serif";
             ctx.fillText("DISASTER DAMAGE ASSESSMENT EXECUTIVE REPORT", pad, 38);
-            
+
             const modeLabel = (!preImgFile || (lastInferenceMeta && lastInferenceMeta.inference_mode === 'post_only_fallback'))
                 ? "Post-Only Fallback (Pre: Not Provided)"
                 : `Bi-Temporal (Pre: ${formatResolution(lastInferenceMeta?.pre_resolution) || 'Provided'})`;
@@ -337,14 +369,13 @@ function downloadReport() {
                 pad,
                 66
             );
-            
-            // Render Stats Summary Bar
+
             const minor = document.getElementById('minor-count').innerText;
             const major = document.getElementById('major-count').innerText;
             const destroyed = document.getElementById('destroyed-count').innerText;
             const flooded = document.getElementById('flooded-count').innerText;
             const burned = document.getElementById('burned-count').innerText;
-            
+
             ctx.font = "bold 15px Outfit, sans-serif";
             let statX = pad;
             const drawStat = (label, val, color) => {
@@ -360,8 +391,7 @@ function downloadReport() {
             drawStat("Destroyed:", destroyed, "#f44336");
             drawStat("Flooded:", flooded, "#4dabf7");
             drawStat("Burned Area:", burned, "#e031e0");
-            
-            // Helper to load an image via promise
+
             const loadLayerImg = (url) => new Promise((resolve) => {
                 if (!url) { resolve(null); return; }
                 const img = new Image();
@@ -374,38 +404,30 @@ function downloadReport() {
             const imgFlood = layers.flood ? await loadLayerImg(layers.flood._url) : null;
             const imgFire = layers.fire ? await loadLayerImg(layers.fire._url) : null;
 
-            // Helper to draw a quadrant panel
             const renderPanel = (x, y, layerImgList, title, badgeColor) => {
                 ctx.drawImage(baseImg, x, y, panelW, panelH);
                 layerImgList.forEach(m => {
                     if (m) ctx.drawImage(m, x, y, panelW, panelH);
                 });
-                
+
                 ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
                 ctx.lineWidth = 2;
                 ctx.strokeRect(x, y, panelW, panelH);
-                
+
                 ctx.fillStyle = "rgba(10, 12, 16, 0.88)";
                 ctx.fillRect(x, y, panelW, 40);
-                
+
                 ctx.fillStyle = badgeColor;
                 ctx.fillRect(x, y, 6, 40);
-                
+
                 ctx.fillStyle = "#ffffff";
                 ctx.font = "bold 16px Outfit, sans-serif";
                 ctx.fillText(title, x + 18, y + 26);
             };
-            
-            // Top-Left: Structural Building Damage
+
             renderPanel(pad, headerH + pad, [imgDamage], "1. STRUCTURAL BUILDING DAMAGE ONLY", "#f44336");
-            
-            // Top-Right: Wildfire Burn Scars
             renderPanel(pad * 2 + panelW, headerH + pad, [imgFire], "2. WILDFIRE BURN SCARS ONLY", "#e031e0");
-            
-            // Bottom-Left: Flood Inundation
             renderPanel(pad, headerH + pad * 2 + panelH, [imgFlood], "3. FLOOD INUNDATION MAP ONLY", "#4dabf7");
-            
-            // Bottom-Right: Combined Multi-Hazard Overview
             renderPanel(pad * 2 + panelW, headerH + pad * 2 + panelH, [imgDamage, imgFlood, imgFire], "4. COMBINED COMPOSITE OVERVIEW", "#00e676");
 
             canvas.toBlob((blob) => {
@@ -423,6 +445,9 @@ function downloadReport() {
     }
 }
 
+/**
+ * Sequential PNG download of individual composited hazard layers aligned to post-disaster resolution.
+ */
 async function downloadSeparateLayers() {
     try {
         const preImgFile = document.getElementById('pre-img').files[0] || null;
@@ -433,10 +458,10 @@ async function downloadSeparateLayers() {
             alert("Please run an assessment first!");
             return;
         }
-        
+
         const baseImgUrl = URL.createObjectURL(baseImgFile);
         const baseImg = new Image();
-        
+
         baseImg.onload = async () => {
             const loadLayerImg = (url) => new Promise((resolve) => {
                 if (!url) { resolve(null); return; }
@@ -460,7 +485,7 @@ async function downloadSeparateLayers() {
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(baseImg, 0, 0, canvas.width, canvas.height);
                 ctx.drawImage(maskImg, 0, 0, canvas.width, canvas.height);
-                
+
                 await new Promise(resolve => {
                     canvas.toBlob(blob => {
                         const link = document.createElement('a');
