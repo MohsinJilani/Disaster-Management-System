@@ -1,4 +1,48 @@
-﻿*   faba77c - 2026-12-20 | Mohsin Jilani <f24607011@nutech.edu.pk> | Merge branch 'feature/leaflet-ui' into main
+﻿*   b7d5361 - 2026-12-23 | Mohsin Jilani <f24607011@nutech.edu.pk> | Merge branch 'feature/multi-res-fallback' into main
+|\  
+| * cd8a56a - 2026-12-23 | Ahmad <kingahmad7274@gmail.com> | feat(ui): allow post-only analysis and display resolution/mode metadata| | 
+| |  frontend/css/style.css |  75 ++++++++++++++++
+| |  frontend/index.html    |  40 ++++++---
+| |  frontend/js/api.js     | 210 +++++++++++++++++++++++++++++++++++----------
+| |  frontend/js/map.js     |  25 ++++--
+| |  4 files changed, 287 insertions(+), 63 deletions(-)
+
+| * b23c5e4 - 2026-12-22 | Hayyan Khurram <f24607001@nutech.edu.pk> | feat(api): support optional pre-disaster fallback and multi-resolution mask alignment| | 
+| |  backend/main.py | 68 +++++++++++++++++++++++++++++++++++++++--------------
+| |  1 file changed, 50 insertions(+), 18 deletions(-)
+
+| * d0ee1bf - 2026-12-22 | Abdul Musavir <f24607007@nutech.edu.pk> | refactor(eval): remove temporary debug scripts and organize evaluation suite
+|/  |   
+|    backend/analyze_true_separation.py      | 53 --------------------
+|    backend/eval/__init__.py                |  1 +
+|    backend/eval/evaluate.py                | 54 +++++++++++++++++++++
+|    backend/find_100pct_discriminator.py    | 63 ------------------------
+|    backend/find_100pct_gating_signature.py | 75 -----------------------------
+|    backend/inspect_burn_vs_trees.py        | 70 ---------------------------
+|    backend/test_comp.py                    | 25 ----------
+|    backend/test_domain_guardian.py         | 53 --------------------
+|    backend/test_domain_id.py               | 33 -------------
+|    backend/test_eval.py                    | 21 --------
+|    backend/test_fire_optimization.py       | 57 ----------------------
+|    backend/test_fire_sensitivity.py        | 42 ----------------
+|    backend/test_flood_algo.py              | 47 ------------------
+|    backend/test_flood_extract.py           | 29 -----------
+|    backend/test_flood_perfect.py           | 20 --------
+|    backend/test_guardrail.py               | 41 ----------------
+|    backend/test_hazard_id.py               | 28 -----------
+|    backend/test_logits.py                  | 29 -----------
+|    backend/test_perfect_radiometry.py      | 49 -------------------
+|    backend/test_perfect_separation.py      | 59 -----------------------
+|    backend/test_physics_guardrails.py      | 61 -----------------------
+|    21 files changed, 55 insertions(+), 855 deletions(-)
+
+* 7bce286 - 2026-12-21 | Soban Abbasi <f24607026@nutech.edu.pk> | docs: add team contributions matrix, project changelog, and git history log| 
+|  CHANGELOG.md      |  49 ++++++++++++++++++++
+|  CONTRIBUTIONS.md  |  27 +++++++++++
+|  git_changelog.txt | 129 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+|  3 files changed, 205 insertions(+)
+
+*   faba77c - 2026-12-20 | Mohsin Jilani <f24607011@nutech.edu.pk> | Merge branch 'feature/leaflet-ui' into main
 |\  
 | * cce5ed5 - 2026-12-19 | Ahmad <kingahmad7274@gmail.com> | docs(readme): write comprehensive architecture, setup guide, and team documentation| | 
 | |  README.md | 116 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++--

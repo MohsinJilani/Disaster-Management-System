@@ -4,6 +4,28 @@ All notable module milestones and multi-author commits for the **Disaster Manage
 
 ---
 
+## [1.1.0] — 2026-12-23
+
+### Architecture & Release Documentation — Soban Abbasi (`main`)
+- **2026-12-23** — `docs: document multi-resolution harmonization, post-only fallback, and updated changelog`
+  - Documented training-time patch standardization ($256 \times 256$), inference-time mask projection onto `img_post.size`, and single-timestamp post-only fallback in [README.md](README.md).
+  - Updated [CONTRIBUTIONS.md](CONTRIBUTIONS.md), [CHANGELOG.md](CHANGELOG.md), and [git_changelog.txt](git_changelog.txt) to reflect `backend/eval/evaluate.py` and the upgraded API/UI modules.
+
+### Post-Only Fallback UX & Resolution Metadata — Ahmad (`feature/multi-res-fallback`)
+- **2026-12-23** (`cd8a56a`) — `feat(ui): allow post-only analysis and display resolution/mode metadata`
+  - Updated `frontend/index.html`, `frontend/css/style.css`, `frontend/js/map.js`, and `frontend/js/api.js` so `pre_image` is optional, `post_image` serves as the base map when `pre_image` is omitted, and sidebar metadata badges display `inference_mode` and pre/post/aligned pixel resolutions.
+- **2026-12-23** (`b7d5361`) — Merged `feature/multi-res-fallback` into `main` (Mohsin Jilani).
+
+### Multi-Resolution Alignment & Optional Pre-Image API — Hayyan Khurram (`feature/multi-res-fallback`)
+- **2026-12-22** (`b23c5e4`) — `feat(api): support optional pre-disaster fallback and multi-resolution mask alignment`
+  - Upgraded `POST /api/predict` in `backend/main.py` to accept `Optional[UploadFile]` for `pre_image`, run `post_only_fallback` via `torch.zeros_like(tensor_post)` with temporal-diff safeguarding, project all RGBA masks onto `img_post.size` using `Image.NEAREST`, and return `inference_mode`, `pre_resolution`, `post_resolution`, and `aligned_output_resolution`.
+
+### Evaluation Suite Consolidation — Abdul Musavir (`feature/multi-res-fallback`)
+- **2026-12-22** (`d0ee1bf`) — `refactor(eval): remove temporary debug scripts and organize evaluation suite`
+  - Removed 18 temporary unimported scratch/debug scripts from `backend/` and consolidated checkpoint evaluation into `backend/eval/evaluate.py` (with `backend/eval/__init__.py`) while retaining `artifacts/accuracy_reports/`.
+
+---
+
 ## [1.0.0] — 2026-12-21
 
 ### Project Governance & Release Documentation — Soban Abbasi (`main`)
